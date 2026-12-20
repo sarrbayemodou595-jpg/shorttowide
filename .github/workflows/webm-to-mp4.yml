@@ -1,0 +1,42 @@
+name: Convertir WebM en MP4
+
+on:
+  push:
+    paths:
+      - 'exports/*.webm'
+      - '*.webm'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Convertir tous les .webm en .mp4
+        run: |
+          mkdir -p converted
+          found=0
+          for f in *.webm exports/*.webm; do
+            [ -e "$f" ] || continue
+            found=1
+            base=$(basename "$f" .webm)
+            ffmpeg -y -i "$f" -c:v libx264 -preset ultrafast -crf 23 -c:a aac -b:a 128k -movflags +faststart "converted/${base}.mp4"
+          done
+          if [ "$found" -eq 0 ]; then
+            echo "Aucun fichier .webm trouvé."
+          fi
+
+      - name: Publier les MP4 en téléchargement (Artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: videos-mp4
+          path: converted/*.mp4
+          if-no-files-found: ignore
