@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShortToWide — Convertisseur 9:16 vers 16:9</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --panel: #131823;
+      --panel-2: #1a2130;
+      --border: #263044;
+      --text: #e8eef7;
+      --muted: #8b9bb4;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --success: #10b981;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 14px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    header h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    header h1 span { color: var(--accent); }
+
+    .badge {
+      font-size: 0.72rem;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 16px;
+      padding: 16px;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 960px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .preview-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+    }
+
+    .empty-state {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      gap: 10px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .empty-state.hidden { display: none; }
+
+    .transport {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .transport input[type="range"] {
+      flex: 1;
+      min-width: 120px;
+    }
+
+    .time-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      min-width: 82px;
+      text-align: right;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 8px 6px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .tab-btn.active {
+      background: var(--panel-2);
+      color: var(--text);
+    }
+
+    .tab-panel { display: none; flex-direction: column; gap: 12px; }
+    .tab-panel.active { display: flex; }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .val {
+      font-size: 0.78rem;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    input[type="color"] {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      height: 32px;
+      width: 48px;
+      padding: 2px;
+      cursor: pointer;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .btn {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: 0.15s;
+    }
+
+    .btn:hover:not(:disabled) { border-color: var(--accent); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: var(--danger);
+      color: #fca5a5;
+    }
+
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; }
+
+    .progress-box {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 10px;
+      border-radius: 8px;
+    }
+    .progress-box.active { display: flex; }
+
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: var(--panel-2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--success);
+      transition: width 0.1s linear;
+    }
+
+    .ffmpeg-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.74rem;
+      color: #93c5fd;
+      word-break: break-all;
+      line-height: 1.45;
+      max-height: 120px;
+      overflow-y: auto;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 2px 0;
+    }
+
+    .hidden-input { display: none; }
+    .audio-name {
+      font-size: 0.76rem;
+      color: var(--success);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Short<span>ToWide</span></h1>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <span class="badge">100 % local · Fix Durée WebM</span>
+      <button class="btn btn-sm" id="btnImportVideo">Importer une vidéo</button>
+      <input type="file" id="videoInput" class="hidden-input" accept="video/*" />
+    </div>
+  </header>
+
+  <main>
+    <!-- Zone Preview -->
+    <section class="card">
+      <div class="preview-wrap" id="dropZone">
+        <canvas id="canvas" width="1280" height="720"></canvas>
+        <div class="empty-state" id="emptyState">
+          <div style="font-size: 2rem;">🎬</div>
+          <strong style="color: var(--text);">Glisse un Short (9:16) ici</strong>
+          <span style="font-size: 0.82rem;">ou clique pour sélectionner une vidéo (.mp4, .mov, .webm)</span>
+        </div>
+      </div>
+
+      <div class="transport">
+        <button class="btn btn-sm" id="btnPlayPause" disabled>▶ Lecture</button>
+        <input type="range" id="seekBar" min="0" max="100" step="0.01" value="0" disabled />
+        <span class="time-label" id="timeLabel">0:00 / 0:00</span>
+      </div>
+
+      <div class="field-row" style="flex-wrap: wrap;">
+        <div style="display:flex; gap:8px; align-items:center; flex:1; min-width:220px;">
+          <label for="exportPreset" style="white-space:nowrap;">Qualité :</label>
+          <select id="exportPreset">
+            <option value="turbo" selected>⚡ Turbo (720p · 30 FPS)</option>
+            <option value="standard">Standard (1080p · 30 FPS)</option>
+            <option value="hq">Haute Qualité (1080p · 60 FPS)</option>
+          </select>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-primary" id="btnExport" disabled>Exporter 16:9 (.webm)</button>
+          <button class="btn btn-danger" id="btnCancelExport" style="display:none;">Annuler</button>
+        </div>
+      </div>
+
+      <div class="progress-box" id="progressBox">
+        <div class="field-row">
+          <span id="progressText" style="font-size:0.8rem;">Export en cours...</span>
+          <span id="progressPct" class="val">0 %</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <span id="progressMeta" style="font-size:0.74rem; color:var(--muted);"></span>
+      </div>
+    </section>
+
+    <!-- Panneau de contrôle -->
+    <aside class="card">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="format">Format</button>
+        <button class="tab-btn" data-tab="watermark">Filigrane</button>
+        <button class="tab-btn" data-tab="rights">Droits & Audio</button>
+      </div>
+
+      <!-- Onglet Format -->
+      <div class="tab-panel active" id="tab-format">
+        <div class="field">
+          <label for="bgMode">Style de fond 16:9</label>
+          <select id="bgMode">
+            <option value="blur" selected>Fond flouté (vidéo étirée)</option>
+            <option value="gradient">Dégradé sombre</option>
+            <option value="solid">Couleur unie</option>
+          </select>
+        </div>
+
+        <div class="field" id="blurField">
+          <div class="field-row">
+            <label for="blurAmount">Intensité du flou (optimisé GPU)</label>
+            <span class="val" id="blurVal">18 px</span>
+          </div>
+          <input type="range" id="blurAmount" min="0" max="40" value="18" />
+        </div>
+
+        <div class="field" id="bgColorField" style="display:none;">
+          <label for="bgColor">Couleur de fond</label>
+          <input type="color" id="bgColor" value="#111827" />
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="fgScale">Zoom vidéo principale</label>
+            <span class="val" id="scaleVal">100 %</span>
+          </div>
+          <input type="range" id="fgScale" min="60" max="150" value="100" />
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="mirrorToggle" />
+          Effet miroir horizontal
+        </label>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="dimBg">Assombrir le fond</label>
+            <span class="val" id="dimVal">25 %</span>
+          </div>
+          <input type="range" id="dimBg" min="0" max="75" value="25" />
+        </div>
+      </div>
+
+      <!-- Onglet Filigrane -->
+      <div class="tab-panel" id="tab-watermark">
+        <div class="field">
+          <label for="wmText">Texte du filigrane</label>
+          <input type="text" id="wmText" placeholder="Ex: @MaChaine" value="@ShortToWide" />
+        </div>
+
+        <div class="field-row">
+          <div class="field" style="flex:1;">
+            <label for="wmPos">Position</label>
+            <select id="wmPos">
+              <option value="bottom-right" selected>Bas droite</option>
+              <option value="bottom-left">Bas gauche</option>
+              <option value="top-right">Haut droite</option>
+              <option value="top-left">Haut gauche</option>
+              <option value="center">Centre</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="wmColor">Couleur</label>
+            <input type="color" id="wmColor" value="#ffffff" />
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="wmSize">Taille du texte</label>
+            <span class="val" id="wmSizeVal">28 px</span>
+          </div>
+          <input type="range" id="wmSize" min="14" max="72" value="28" />
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="wmOpacity">Opacité</label>
+            <span class="val" id="wmOpacityVal">75 %</span>
+          </div>
+          <input type="range" id="wmOpacity" min="10" max="100" value="75" />
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="field">
+          <label>Logo PNG (optionnel)</label>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-sm" id="btnImportLogo" style="flex:1;">Importer un logo</button>
+            <button class="btn btn-sm btn-danger" id="btnClearLogo" style="display:none;">Retirer</button>
+          </div>
+          <input type="file" id="logoInput" class="hidden-input" accept="image/*" />
+        </div>
+      </div>
+
+      <!-- Onglet Droits & Audio -->
+      <div class="tab-panel" id="tab-rights">
+        <strong style="font-size:0.84rem;">Ajustements audio</strong>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="origVolume">Volume audio d'origine</label>
+            <span class="val" id="origVolVal">100 %</span>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input type="range" id="origVolume" min="0" max="200" value="100" />
+            <button class="btn btn-sm" id="btnMuteOrig">Muet</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Piste audio de remplacement (libre de droits)</label>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-sm" id="btnImportAudio" style="flex:1;">Importer MP3 / WAV</button>
+            <button class="btn btn-sm btn-danger" id="btnClearAudio" style="display:none;">Retirer</button>
+          </div>
+          <span class="audio-name" id="audioName"></span>
+          <input type="file" id="audioInput" class="hidden-input" accept="audio/*" />
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="musicVolume">Volume musique ajoutée</label>
+            <span class="val" id="musicVolVal">80 %</span>
+          </div>
+          <input type="range" id="musicVolume" min="0" max="150" value="80" />
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="loopMusic" checked />
+          Boucler la musique si plus courte
+        </label>
+
+        <div class="divider"></div>
+
+        <strong style="font-size:0.84rem;">Métadonnées (FFmpeg)</strong>
+        <div class="field">
+          <label for="metaAuthor">Auteur / Copyright</label>
+          <input type="text" id="metaAuthor" value="MonNom © 2026" />
+        </div>
+
+        <div class="ffmpeg-box" id="ffmpegCmd"></div>
+        <button class="btn btn-sm" id="btnCopyFfmpeg">Copier la commande FFmpeg (-preset ultrafast)</button>
+      </div>
+    </aside>
+  </main>
+
+  <video id="video" playsinline crossorigin="anonymous" style="display:none;"></video>
+  <audio id="bgAudio" crossorigin="anonymous" style="display:none;"></audio>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const blurCanvas = document.createElement('canvas');
+    blurCanvas.width = 320;
+    blurCanvas.height = 180;
+    const blurCtx = blurCanvas.getContext('2d', { alpha: false });
+
+    const video = document.getElementById('video');
+    const bgAudio = document.getElementById('bgAudio');
+    const emptyState = document.getElementById('emptyState');
+    const dropZone = document.getElementById('dropZone');
+
+    let logoImg = null;
+    let videoLoaded = false;
+    let audioLoaded = false;
+    let audioCtx = null;
+    let videoSource = null;
+    let bgAudioSource = null;
+    let origGain = null;
+    let musicGain = null;
+    let streamDest = null;
+
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let isExporting = false;
+    let exportStartTime = 0;
+
+    const $ = (id) => document.getElementById(id);
+    const fmtTime = (s) => {
+      if (!isFinite(s)) return '0:00';
+      const m = Math.floor(s / 60);
+      const sec = Math.floor(s % 60).toString().padStart(2, '0');
+      return `${m}:${sec}`;
+    };
+
+    // Correcteur d'en-tête EBML/WebM : injecte la balise Duration (0x4489) dans Info (0x1549A966)
+    async function fixWebmDuration(blob, durationMs) {
+      try {
+        const buffer = await blob.arrayBuffer();
+        const bytes = new Uint8Array(buffer);
+
+        // Recherche de la séquence Info EBML : 0x15 0x49 0xA9 0x66
+        let infoPos = -1;
+        const limit = Math.min(bytes.length - 8, 8192);
+        for (let i = 0; i < limit; i++) {
+          if (bytes[i] === 0x15 && bytes[i+1] === 0x49 && bytes[i+2] === 0xA9 && bytes[i+3] === 0x66) {
+            infoPos = i;
+            break;
+          }
+        }
+        if (infoPos === -1) return blob;
+
+        // Décodage VINT de la taille du bloc Info
+        let pos = infoPos + 4;
+        const first = bytes[pos];
+        let vintLen = 1;
+        let mask = 0x80;
+        while (vintLen <= 8 && (first & mask) === 0) {
+          vintLen++;
+          mask >>= 1;
+        }
+        if (vintLen > 8) return blob;
+
+        // Recherche d'une balise Duration existante (0x44 0x89) dans Info
+        const infoDataStart = pos + vintLen;
+        let durPos = -1;
+        const scanEnd = Math.min(bytes.length - 12, infoDataStart + 512);
+        for (let i = infoDataStart; i < scanEnd; i++) {
+          if (bytes[i] === 0x44 && bytes[i+1] === 0x89) {
+            durPos = i;
+            break;
+          }
+        }
+
+        // Si Duration existe déjà (float64 = 0x88 ou float32 = 0x84), on l'écrase
+        if (durPos !== -1) {
+          const sizeByte = bytes[durPos + 2];
+          const dv = new DataView(buffer);
+          if (sizeByte === 0x88) {
+            dv.setFloat64(durPos + 3, durationMs, false);
+            return new Blob([buffer], { type: blob.type || 'video/webm' });
+          } else if (sizeByte === 0x84) {
+            dv.setFloat32(durPos + 3, durationMs, false);
+            return new Blob([buffer], { type: blob.type || 'video/webm' });
+          }
+        }
+
+        // Sinon on insère une balise Duration float64 (11 octets : 44 89 88 + 8 octets double)
+        // uniquement si la taille Info est de longueur fixe (pas unknown 0x01FFFFFFFFFFFFFF)
+        let isUnknown = (first === 0x01);
+        if (isUnknown && vintLen === 8) {
+          for (let j = 1; j < 8; j++) {
+            if (bytes[pos + j] !== 0xFF) isUnknown = false;
+          }
+        }
+        if (!isUnknown) return blob;
+
+        const durTag = new Uint8Array(11);
+        durTag[0] = 0x44; durTag[1] = 0x89; durTag[2] = 0x88;
+        new DataView(durTag.buffer).setFloat64(3, durationMs, false);
+
+        const out = new Uint8Array(bytes.length + durTag.length);
+        out.set(bytes.subarray(0, infoDataStart), 0);
+        out.set(durTag, infoDataStart);
+        out.set(bytes.subarray(infoDataStart), infoDataStart + durTag.length);
+        return new Blob([out], { type: blob.type || 'video/webm' });
+      } catch (e) {
+        return blob;
+      }
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        $('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    function ensureAudioGraph() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+        origGain = audioCtx.createGain();
+        musicGain = audioCtx.createGain();
+        streamDest = audioCtx.createMediaStreamDestination();
+
+        origGain.connect(audioCtx.destination);
+        origGain.connect(streamDest);
+        musicGain.connect(audioCtx.destination);
+        musicGain.connect(streamDest);
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      if (!videoSource && video.src) {
+        try {
+          videoSource = audioCtx.createMediaElementSource(video);
+          videoSource.connect(origGain);
+        } catch (e) {}
+      }
+      if (!bgAudioSource && bgAudio.src) {
+        try {
+          bgAudioSource = audioCtx.createMediaElementSource(bgAudio);
+          bgAudioSource.connect(musicGain);
+        } catch (e) {}
+      }
+      updateVolumes();
+      return streamDest;
+    }
+
+    function updateVolumes() {
+      const ov = Number($('origVolume').value) / 100;
+      const mv = Number($('musicVolume').value) / 100;
+      $('origVolVal').textContent = `${$('origVolume').value} %`;
+      $('musicVolVal').textContent = `${$('musicVolume').value} %`;
+      if (origGain) origGain.gain.value = ov;
+      else video.volume = Math.min(1, ov);
+      if (musicGain) musicGain.gain.value = mv;
+      else bgAudio.volume = Math.min(1, mv);
+    }
+
+    function loadVideoFile(file) {
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      video.src = url;
+      video.load();
+      emptyState.classList.add('hidden');
+      videoLoaded = false;
+
+      const onReady = () => {
+        if (video.videoWidth > 0 && video.videoHeight > 0) {
+          videoLoaded = true;
+          $('btnPlayPause').disabled = false;
+          $('seekBar').disabled = false;
+          $('btnExport').disabled = false;
+          $('seekBar').max = video.duration || 1;
+          $('timeLabel').textContent = `0:00 / ${fmtTime(video.duration)}`;
+          drawFrame();
+        }
+      };
+
+      video.addEventListener('loadedmetadata', onReady, { once: true });
+      video.addEventListener('loadeddata', onReady, { once: true });
+      video.addEventListener('canplay', onReady, { once: true });
+      updateFfmpegCmd();
+    }
+
+    $('btnImportVideo').addEventListener('click', () => $('videoInput').click());
+    emptyState.addEventListener('click', () => $('videoInput').click());
+    $('videoInput').addEventListener('change', (e) => loadVideoFile(e.target.files[0]));
+
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.style.borderColor = '#3b82f6'; });
+    dropZone.addEventListener('dragleave', () => { dropZone.style.borderColor = ''; });
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.style.borderColor = '';
+      if (e.dataTransfer.files[0]) loadVideoFile(e.dataTransfer.files[0]);
+    });
+
+    $('btnImportLogo').addEventListener('click', () => $('logoInput').click());
+    $('logoInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => {
+        logoImg = img;
+        $('btnClearLogo').style.display = 'inline-flex';
+      };
+      img.src = URL.createObjectURL(file);
+    });
+    $('btnClearLogo').addEventListener('click', () => {
+      logoImg = null;
+      $('logoInput').value = '';
+      $('btnClearLogo').style.display = 'none';
+    });
+
+    $('btnImportAudio').addEventListener('click', () => $('audioInput').click());
+    $('audioInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      bgAudio.src = URL.createObjectURL(file);
+      bgAudio.loop = $('loopMusic').checked;
+      audioLoaded = true;
+      $('audioName').textContent = '♪ ' + file.name;
+      $('btnClearAudio').style.display = 'inline-flex';
+      updateFfmpegCmd();
+    });
+    $('btnClearAudio').addEventListener('click', () => {
+      bgAudio.pause();
+      bgAudio.removeAttribute('src');
+      audioLoaded = false;
+      $('audioInput').value = '';
+      $('audioName').textContent = '';
+      $('btnClearAudio').style.display = 'none';
+      updateFfmpegCmd();
+    });
+    $('loopMusic').addEventListener('change', () => { bgAudio.loop = $('loopMusic').checked; });
+
+    $('origVolume').addEventListener('input', () => { updateVolumes(); updateFfmpegCmd(); });
+    $('musicVolume').addEventListener('input', () => { updateVolumes(); updateFfmpegCmd(); });
+    $('btnMuteOrig').addEventListener('click', () => {
+      $('origVolume').value = 0;
+      updateVolumes();
+      updateFfmpegCmd();
+    });
+
+    $('btnPlayPause').addEventListener('click', () => {
+      ensureAudioGraph();
+      if (video.paused) {
+        video.play();
+        if (audioLoaded) {
+          bgAudio.currentTime = video.currentTime % (bgAudio.duration || 1);
+          bgAudio.play().catch(() => {});
+        }
+        $('btnPlayPause').textContent = '⏸ Pause';
+      } else {
+        video.pause();
+        bgAudio.pause();
+        $('btnPlayPause').textContent = '▶ Lecture';
+      }
+    });
+
+    $('seekBar').addEventListener('input', () => {
+      video.currentTime = Number($('seekBar').value);
+      if (audioLoaded && bgAudio.duration) {
+        bgAudio.currentTime = video.currentTime % bgAudio.duration;
+      }
+      drawFrame();
+    });
+
+    video.addEventListener('seeked', drawFrame);
+    video.addEventListener('ended', () => {
+      if (!isExporting) {
+        $('btnPlayPause').textContent = '▶ Lecture';
+        bgAudio.pause();
+      }
+    });
+
+    const syncLabels = () => {
+      $('blurVal').textContent = `${$('blurAmount').value} px`;
+      $('scaleVal').textContent = `${$('fgScale').value} %`;
+      $('dimVal').textContent = `${$('dimBg').value} %`;
+      $('wmSizeVal').textContent = `${$('wmSize').value} px`;
+      $('wmOpacityVal').textContent = `${$('wmOpacity').value} %`;
+      $('blurField').style.display = $('bgMode').value === 'blur' ? 'flex' : 'none';
+      $('bgColorField').style.display = $('bgMode').value === 'solid' ? 'flex' : 'none';
+      updateFfmpegCmd();
+    };
+
+    ['bgMode', 'blurAmount', 'bgColor', 'fgScale', 'mirrorToggle', 'dimBg', 'wmText', 'wmPos', 'wmColor', 'wmSize', 'wmOpacity', 'metaAuthor'].forEach(id => {
+      $(id).addEventListener('input', syncLabels);
+      $(id).addEventListener('change', syncLabels);
+    });
+
+    function updateFfmpegCmd() {
+      const blur = $('blurAmount').value;
+      const mirror = $('mirrorToggle').checked ? ',hflip' : '';
+      const author = $('metaAuthor').value.replace(/"/g, '\\"');
+      const wmText = $('wmText').value.trim().replace(/'/g, "\\'");
+      const drawText = wmText ? `,drawtext=text='${wmText}':fontcolor=white@${($('wmOpacity').value/100).toFixed(2)}:fontsize=${$('wmSize').value}:x=w-tw-24:y=h-th-24` : '';
+      const ov = (Number($('origVolume').value) / 100).toFixed(2);
+      const audioArg = audioLoaded
+        ? `-i musique.mp3 -filter_complex "[0:a]volume=${ov}[a0];[1:a]volume=${(Number($('musicVolume').value)/100).toFixed(2)}[a1];[a0][a1]amix=inputs=2:duration=first[aout]" -map "[vout]" -map "[aout]"`
+        : `-af "volume=${ov}"`;
+
+      const cmd = `ffmpeg -i input.mp4 -vf "split[original][copy];[copy]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,gblur=sigma=${Math.max(1, Math.round(blur/2))}[bg];[original]scale=-1:720${mirror}[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2${drawText}" ${audioLoaded ? '-map 0:v ' : ''}${audioArg} -metadata copyright="${author}" -metadata artist="${author}" -c:v libx264 -preset ultrafast -crf 23 output_16x9.mp4`;
+      $('ffmpegCmd').textContent = cmd;
+    }
+
+    $('btnCopyFfmpeg').addEventListener('click', () => {
+      navigator.clipboard.writeText($('ffmpegCmd').textContent).then(() => {
+        const old = $('btnCopyFfmpeg').textContent;
+        $('btnCopyFfmpeg').textContent = '✓ Copié !';
+        setTimeout(() => $('btnCopyFfmpeg').textContent = old, 1500);
+      });
+    });
+
+    function drawFrame() {
+      const W = canvas.width;
+      const H = canvas.height;
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, W, H);
+
+      if (!videoLoaded || video.videoWidth === 0 || video.videoHeight === 0) return;
+
+      const bgMode = $('bgMode').value;
+      const blurPx = Number($('blurAmount').value);
+      const dim = Number($('dimBg').value) / 100;
+      const mirror = $('mirrorToggle').checked;
+      const scale = Number($('fgScale').value) / 100;
+
+      if (bgMode === 'blur') {
+        const bw = blurCanvas.width;
+        const bh = blurCanvas.height;
+        const bgRatio = Math.max(bw / video.videoWidth, bh / video.videoHeight);
+        const bgW = video.videoWidth * bgRatio;
+        const bgH = video.videoHeight * bgRatio;
+        blurCtx.save();
+        try {
+          blurCtx.filter = blurPx > 0 ? `blur(${Math.max(1, Math.round(blurPx / 3))}px)` : 'none';
+        } catch (e) {}
+        blurCtx.drawImage(video, (bw - bgW) / 2, (bh - bgH) / 2, bgW, bgH);
+        blurCtx.restore();
+        ctx.drawImage(blurCanvas, 0, 0, W, H);
+      } else if (bgMode === 'gradient') {
+        const g = ctx.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, '#0f172a');
+        g.addColorStop(0.5, '#1e293b');
+        g.addColorStop(1, '#090d16');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+      } else {
+        ctx.fillStyle = $('bgColor').value;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      if (dim > 0) {
+        ctx.fillStyle = `rgba(0,0,0,${dim})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      const fgRatio = Math.min(W / video.videoWidth, H / video.videoHeight) * scale;
+      const fgW = video.videoWidth * fgRatio;
+      const fgH = video.videoHeight * fgRatio;
+      ctx.save();
+      if (mirror) {
+        ctx.translate(W, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(video, (W - fgW) / 2, (H - fgH) / 2, fgW, fgH);
+      ctx.restore();
+
+      const wmText = $('wmText').value.trim();
+      const wmOp = Number($('wmOpacity').value) / 100;
+      const wmSize = Number($('wmSize').value) * (W / 1280);
+      const pos = $('wmPos').value;
+      const pad = 28 * (W / 1280);
+
+      ctx.save();
+      ctx.globalAlpha = wmOp;
+      if (wmText) {
+        ctx.font = `700 ${wmSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+        ctx.fillStyle = $('wmColor').value;
+        ctx.shadowColor = 'rgba(0,0,0,0.6)';
+        ctx.shadowBlur = 6;
+        let x = W - pad, y = H - pad;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'bottom';
+        if (pos === 'bottom-left') { x = pad; ctx.textAlign = 'left'; }
+        else if (pos === 'top-right') { y = pad; ctx.textBaseline = 'top'; }
+        else if (pos === 'top-left') { x = pad; y = pad; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; }
+        else if (pos === 'center') { x = W / 2; y = H / 2; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; }
+        ctx.fillText(wmText, x, y);
+      }
+
+      if (logoImg) {
+        const lh = 56 * (W / 1280);
+        const lw = (logoImg.width / logoImg.height) * lh;
+        ctx.drawImage(logoImg, pad, pad, lw, lh);
+      }
+      ctx.restore();
+    }
+
+    function loop() {
+      if (videoLoaded) {
+        drawFrame();
+        if (!video.paused) {
+          $('seekBar').value = video.currentTime;
+          $('timeLabel').textContent = `${fmtTime(video.currentTime)} / ${fmtTime(video.duration)}`;
+        }
+        if (isExporting && video.duration > 0) {
+          const pct = Math.min(100, (video.currentTime / video.duration) * 100);
+          $('progressFill').style.width = `${pct.toFixed(1)}%`;
+          $('progressPct').textContent = `${Math.round(pct)} %`;
+          const elapsed = (performance.now() - exportStartTime) / 1000;
+          const speed = elapsed > 0 ? (video.currentTime / elapsed).toFixed(1) : '1.0';
+          $('progressMeta').textContent = `Temps écoulé : ${elapsed.toFixed(1)}s · Vitesse : x${speed}`;
+        }
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    function pickMimeType() {
+      const candidates = [
+        'video/webm;codecs=vp8,opus',
+        'video/webm;codecs=vp9,opus',
+        'video/webm;codecs=h264,opus',
+        'video/webm'
+      ];
+      return candidates.find(t => MediaRecorder.isTypeSupported(t)) || '';
+    }
+
+    $('btnExport').addEventListener('click', () => {
+      if (!videoLoaded || isExporting) return;
+      ensureAudioGraph();
+
+      const preset = $('exportPreset').value;
+      const cfg = preset === 'turbo'
+        ? { w: 1280, h: 720, fps: 30, br: 3500000 }
+        : preset === 'standard'
+          ? { w: 1920, h: 1080, fps: 30, br: 6000000 }
+          : { w: 1920, h: 1080, fps: 60, br: 9000000 };
+
+      canvas.width = cfg.w;
+      canvas.height = cfg.h;
+
+      const canvasStream = canvas.captureStream(cfg.fps);
+      const tracks = [...canvasStream.getVideoTracks()];
+      if (streamDest) tracks.push(...streamDest.stream.getAudioTracks());
+      const combined = new MediaStream(tracks);
+
+      const mimeType = pickMimeType();
+      recordedChunks = [];
+      mediaRecorder = new MediaRecorder(combined, {
+        ...(mimeType ? { mimeType } : {}),
+        videoBitsPerSecond: cfg.br
+      });
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+      };
+
+      mediaRecorder.onstop = async () => {
+        const wasExporting = isExporting;
+        const durationMs = Math.max(100, Math.round(performance.now() - exportStartTime));
+        isExporting = false;
+        $('progressBox').classList.remove('active');
+        $('btnExport').disabled = false;
+        $('btnCancelExport').style.display = 'none';
+        bgAudio.pause();
+        canvas.width = 1280;
+        canvas.height = 720;
+
+        const totalBytes = recordedChunks.reduce((sum, c) => sum + c.size, 0);
+        if (wasExporting && totalBytes > 1000) {
+          const rawBlob = new Blob(recordedChunks, { type: mimeType || 'video/webm' });
+          const fixedBlob = await fixWebmDuration(rawBlob, durationMs);
+          const url = URL.createObjectURL(fixedBlob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `shorttowide_16x9_${Date.now()}.webm`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+        } else {
+          alert("L'export n'a pas capturé de données vidéo. Essaie sur Chrome/Edge ordinateur ou vérifie que la vidéo lit bien.");
+        }
+      };
+
+      isExporting = true;
+      exportStartTime = performance.now();
+      $('btnExport').disabled = true;
+      $('btnCancelExport').style.display = 'inline-flex';
+      $('progressBox').classList.add('active');
+      $('progressFill').style.width = '0%';
+      $('progressPct').textContent = '0 %';
+
+      video.currentTime = 0;
+      if (audioLoaded) bgAudio.currentTime = 0;
+
+      video.play().then(() => {
+        if (audioLoaded) bgAudio.play().catch(() => {});
+        mediaRecorder.start(250);
+      });
+
+      video.addEventListener('ended', function stopOnEnd() {
+        if (isExporting && mediaRecorder && mediaRecorder.state === 'recording') {
+          try { mediaRecorder.requestData(); } catch (e) {}
+          setTimeout(() => {
+            if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+          }, 300);
+        }
+        video.removeEventListener('ended', stopOnEnd);
+      });
+    });
+
+    $('btnCancelExport').addEventListener('click', () => {
+      isExporting = false;
+      video.pause();
+      bgAudio.pause();
+      if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+    });
+
+    syncLabels();
+    updateFfmpegCmd();
+  </script>
+</body>
+</html>
